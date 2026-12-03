@@ -436,7 +436,18 @@ export JAVA_HOME="$SRC/third_party/jdk/current"
 export PATH="$JAVA_HOME/bin:$PATH"
 BT="$(ls -d "$SRC"/third_party/android_sdk/public/build-tools/*/ 2>/dev/null | sort -V | tail -1)"
 [ -n "$BT" ] || fail sign "no Android build-tools found"
-[ -n "${KEYSTORE_B64:-}" ] || fail sign "KEYSTORE_B64 secret missing"
+if [ -z "${KEYSTORE_B64:-}" ]; then
+  # No release keystore configured: fall back to a throwaway key so
+  # experimental builds can still be produced and tested. An APK signed
+  # this way can never be updated over a properly signed install.
+  log "WARNING: KEYSTORE_B64 not set — signing with an EPHEMERAL keystore. This APK cannot be updated over a properly signed install."
+  KEYSTORE_PASSWORD="ephemeral-experimental"
+  keytool -genkeypair -keystore "$RUNNER_TEMP/ephemeral.p12" -storetype PKCS12 \
+    -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" \
+    -alias "${KEY_ALIAS:-kkhdwn}" -keyalg RSA -keysize 2048 -validity 3650 \
+    -dname "CN=Ephemeral Experimental Build" || fail sign "ephemeral keystore generation"
+  KEYSTORE_B64="$(base64 -w0 "$RUNNER_TEMP/ephemeral.p12")" || fail sign "ephemeral keystore encode"
+fi
 
 KS="$RUNNER_TEMP/browser.p12"
 printf '%s' "$KEYSTORE_B64" | base64 -d > "$KS" || fail sign "keystore decode"
