@@ -15,32 +15,43 @@ Rules:
 - No code copied from other browsers. Aerium (GPL-3.0) is used only as an
   architectural reference; our patches are written from scratch so this
   repository stays BSD-3-Clause.
+- A patch that is no longer applied moves to `../patches-disabled/`. Numbers
+  there are historical and may repeat; they are never applied.
 
-Current series:
+Current series (subject line of each patch):
 
-1. `0001-brand-the-launcher-label` — launcher label is "Browser" instead of
-   the Chromium resource.
-2. `0002-allow-user-downloaded-crx` — a `.crx` the user downloaded (GitHub
-   releases, vendor site) can be installed; the permission prompt still has to
-   be accepted.
-3. `0003-omnibox-without-vector-icons` — omnibox built without the desktop
-   vector icon resources.
-4. `0004-searchbox-without-vector-icons` — same for the searchbox.
-5. `0005-startup-diagnostics` — breadcrumbs, Java stack traces and native
-   stderr are written to `Download/browser-*.{txt,log}`.
-6. `0006-register-diagnostics` — adds `BrowserDiagnostics` to
-   `java_sources.gni`.
-7. `0007-hook-diagnostics` — installs the handler in
-   `ChromeApplicationImpl.onCreate`.
-8. `0008-disable-android-gpu-sandbox-feature` — the experimental Android GPU
-   sandbox is not force-enabled; on some Android 12 devices it keeps the GPU
-   process from starting, which Chromium treats as fatal.
-9. `0009-apply-switches-before-feature-list` — GPU switches are appended right
-   after `CommandLineInitUtil.initCommandLine`, before the feature list is
-   created. Appending them in `onCreate` is too late.
-
-Planned:
-
-10. Unpacked extension import from a `.zip` into app storage.
-11. Phone layout fixes for the desktop-android surfaces.
-12. Icon/branding pass and in-app updater against GitHub Releases.
+- `0001-brand-the-launcher-label` - Brand the launcher label
+- `0002-allow-user-downloaded-crx` - Allow installing a CRX the user downloaded
+- `0003-omnibox-without-vector-icons` - Build the omnibox without desktop vector icons
+- `0004-searchbox-without-vector-icons` - Build the searchbox without desktop vector icons
+- `0008-disable-android-gpu-sandbox-feature` - Do not force-enable the experimental Android GPU sandbox
+- `0009-apply-switches-before-feature-list` - Apply command line switches before the feature list is initialized
+- `0010-allow-es-version-fallback` - Let the info collection context fall back to a lower ES version
+- `0011-guard-the-extensions-menu-entry` - Do not dereference a missing extensions toolbar coordinator
+- `0012-extensions-container-on-phone-toolbar` - Give the phone toolbar an extensions container
+- `0013-anchor-extensions-ui-on-the-real-toolbar` - Anchor the extensions UI on whatever toolbar is in the window
+- `0014-open-popups-for-unpinned-extensions` - Open action popups for extensions that are not pinned
+- `0016-phone-omnibox-and-controls-lock` - Keep the phone omnibox and lock browser controls while accessibility is on
+- `0019-default-address-bar-at-the-bottom` - Default the address bar to the bottom of the screen
+- `0021-address-bar-always-visible-setting` - Add an address bar always-visible switch
+- `0022-address-bar-visibility-strings` - Add the address bar visibility strings
+- `0023-address-bar-visibility-preference` - Wire the address bar visibility switch to its preference
+- `0024-keep-address-bar-visible` - Refresh the controls lock when the address bar preference changes
+- `0025-apply-address-bar-visibility-preference` - Apply the address bar visibility preference to the controls lock
+- `0026-launcher-icon` - Use the project icon at the launcher densities
+- `0027-launcher-icons-dark-color` - Add dark, color and doodle launcher icons with previews
+- `0029-in-app-brand-icon` - In-app brand marks follow the selected launcher icon
+- `0030-autofill-with-google-service` - Use the Android autofill provider even when it is Google
+- `0031-add-account-without-account-manager` - Stop crashing when adding an account to the device
+- `0034-local-password-store-android` - Build the local password store on Android
+- `0035-enable-create-login-database` - Enable CreateLoginDatabase on Android
+- `0036-use-built-in-password-store` - Use the built-in password store on Android
+- `0037-local-password-settings-service` - Use the local password settings service on Android
+- `0038-keep-local-login-database` - Keep the local login database on Android
+- `0039-provide-affiliation-service-on-android` - Provide the affiliation service for the local store on Android
+- `0040-restore-password-manager-ui` - Restore the mobile password manager UI on Android
+- `0041-wire-password-manager-ui` - Wire the password manager UI into the Android build
+- `0042-disable-startup-window-policy` - Disable the desktop-android startup window policy
+- `0043-restore-last-session-by-default` - Restore the last session by default on Android
+- `0044-move-icon-row-to-menu-footer` - Move the app-menu icon row to a fixed footer
+- `0045-start-on-last-active-tab` - Resume the last tab instead of the startup NTP home surface

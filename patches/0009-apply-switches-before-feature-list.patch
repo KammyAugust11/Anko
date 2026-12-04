@@ -1,9 +1,13 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 Subject: [PATCH] Apply command line switches before the feature list is initialized
 
+The fixed switches are appended right after CommandLineInitUtil.initCommandLine.
+No switch file outside the app is read, so a release build cannot be given
+extra switches by anyone with adb access.
+
 ---
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/base/SplitCompatApplication.java b/chrome/android/java/src/org/chromium/chrome/browser/base/SplitCompatApplication.java
-index 19c3b81..3d70926 100644
+index 19c3b81..123df10 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/base/SplitCompatApplication.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/base/SplitCompatApplication.java
 @@ -20,6 +20,7 @@ import androidx.annotation.VisibleForTesting;
@@ -25,36 +29,23 @@ index 19c3b81..3d70926 100644
              PathUtils.setPrivateDataDirectorySuffix(PRIVATE_DATA_DIRECTORY_SUFFIX);
              // Register for activity lifecycle callbacks. Must be done before any activities are
              // created and is needed only by processes that use the ApplicationStatus api (which
-@@ -386,4 +391,34 @@ public class SplitCompatApplication extends Application {
+@@ -386,4 +391,21 @@ public class SplitCompatApplication extends Application {
              throw new RuntimeException("App out of date, getResources() null, closing app.");
          }
      }
 +
 +    /**
-+     * Appends the startup switches and reads the optional switch file. The switch file is a
-+     * debugging aid: /data/local/tmp/browser-switches, one switch per line, so the GPU stack can
-+     * be exercised without rebuilding. Nothing GPU related is forced by default: the stock
-+     * configuration is the one that starts on real devices.
++     * Appends the fixed startup switches. Nothing is read from outside the app: a release build
++     * must not let anyone with adb access add switches. For debugging, Chromium's own
++     * /data/local/tmp/chrome-command-line is still honored by CommandLineInitUtil on debuggable
++     * app builds and userdebug/eng Android images.
 +     */
 +    private static void applyStartupSwitches() {
 +        try {
 +            CommandLine commandLine = CommandLine.getInstance();
 +            commandLine.appendSwitch("disable-fre");
-+            commandLine.appendSwitchWithValue("disable-features", "ExtensionsPinnedByDefault,EdgeToEdgeBottomChin");
-+            java.io.File extra = new java.io.File("/data/local/tmp/browser-switches");
-+            if (extra.isFile()) {
-+                for (String line : java.nio.file.Files.readAllLines(extra.toPath())) {
-+                    line = line.trim();
-+                    if (line.isEmpty() || line.startsWith("#")) continue;
-+                    int split = line.indexOf('=');
-+                    if (split > 2) {
-+                        commandLine.appendSwitchWithValue(
-+                                line.substring(2, split), line.substring(split + 1));
-+                    } else if (line.startsWith("--")) {
-+                        commandLine.appendSwitch(line.substring(2));
-+                    }
-+                }
-+            }
++            commandLine.appendSwitchWithValue(
++                    "disable-features", "ExtensionsPinnedByDefault,EdgeToEdgeBottomChin");
 +        } catch (Throwable ignored) {
 +            // Never break startup.
 +        }

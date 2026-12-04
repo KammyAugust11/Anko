@@ -74,10 +74,8 @@ jobs:
       FRESH: ${{ inputs.fresh }}
       NINJA_JOBS: ${{ inputs.jobs }}
       GH_TOKEN: ${{ github.token }}
-      KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
-      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      # The signing secrets are NOT set here: job-level env is visible to every
+      # step, third-party actions included. Only "Compile and sign" gets them.
     steps:
       - name: Record stage start
         run: echo "STAGE_START_TS=$(date +%s)" >> "$GITHUB_ENV"
@@ -85,7 +83,9 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Maximize build space
-        uses: easimon/maximize-build-space@v10
+        # Third-party action pinned to the commit of tag v10, so a moved tag
+        # cannot change what runs here.
+        uses: easimon/maximize-build-space@fc881a613ad2a34aca9c9624518214ebc21dfc0c # v10
         with:
           root-reserve-mb: '16384'
           temp-reserve-mb: '2048'
@@ -168,6 +168,11 @@ jobs:
       - name: Compile and sign
         id: build
         if: steps.prepare.outcome == 'success'
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: bash ci/stage.sh build
 
       - name: Diagnose compile failure
@@ -289,10 +294,10 @@ jobs:
         run: |
           det=false
           kind="$(cat failure-kind 2>/dev/null || echo none)"
-          # Network problems are worth retrying on the next stage; a patch or
-          # a compiler error is not.
+          # Network problems are worth retrying on the next stage; a patch, a
+          # compiler or a signing error (missing release key) is not.
           case "$kind" in
-            patch|compile|gn|checkout|tag|verify) det=true ;;
+            patch|compile|gn|checkout|tag|verify|sign) det=true ;;
           esac
           echo "kind=$kind deterministic=$det"
           echo "deterministic=$det" >> "$GITHUB_OUTPUT"

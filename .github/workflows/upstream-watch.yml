@@ -57,9 +57,9 @@ jobs:
           } > body.md
           gh issue create -R "$GITHUB_REPOSITORY" --title "$TITLE" --label upstream --body-file body.md
 
-      # On by default: the whole point is that a new Android stable produces a
-      # new APK without anyone touching the repository. Set the repository
-      # variable AUTO_BUILD=0 to switch the automatic build off.
+      # Off by default: the automatic build only starts when the repository
+      # variable AUTO_BUILD is set to 1. Any other value (or no variable at
+      # all) only opens the issue above.
       - name: Start a release build
         if: steps.check.outputs.newer == 'true' && vars.AUTO_BUILD == '1'
         env:

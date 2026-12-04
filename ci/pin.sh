@@ -1,5 +1,7 @@
 #!/bin/bash
 # Move chromium.pin forward after a successful release build of a new version.
+# The pin only ever moves forward: building an older version on purpose must
+# not drag the pin back.
 set -euo pipefail
 
 ROOT="${GITHUB_WORKSPACE:-$(pwd)}"
@@ -8,6 +10,16 @@ NEW="$(echo "${VERSION:-}" | tr -d '[:space:]')"
 
 if [ -z "$NEW" ] || [ "$NEW" = "$PIN" ]; then
   echo "[pin] nothing to do (pin=$PIN)"
+  exit 0
+fi
+
+case "$NEW" in
+  *[!0-9.]*) echo "[pin] '$NEW' is not a version number; leaving the pin at $PIN"; exit 0 ;;
+esac
+
+NEWEST="$(printf '%s\n%s\n' "$PIN" "$NEW" | sort -V | tail -n1)"
+if [ "$NEWEST" != "$NEW" ]; then
+  echo "[pin] $NEW is older than the pin $PIN; leaving the pin where it is"
   exit 0
 fi
 

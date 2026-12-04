@@ -1,0 +1,8 @@
+# Scripts run on Linux runners and patches are applied byte for byte:
+# keep them LF even when edited on Windows.
+* text=auto
+*.sh text eol=lf
+*.yml text eol=lf
+*.gn text eol=lf
+*.md text eol=lf
+*.patch -text

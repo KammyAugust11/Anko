@@ -436,12 +436,32 @@ export JAVA_HOME="$SRC/third_party/jdk/current"
 export PATH="$JAVA_HOME/bin:$PATH"
 BT="$(ls -d "$SRC"/third_party/android_sdk/public/build-tools/*/ 2>/dev/null | sort -V | tail -1)"
 [ -n "$BT" ] || fail sign "no Android build-tools found"
+
+# The version that users and Android see is the one inside the APK. Chromium
+# derives versionCode from BUILD and PATCH (always increasing between stable
+# releases), so we read it back instead of computing our own number.
+BADGING="$("${BT}aapt2" dump badging "$APK" 2>/dev/null || true)"
+APK_VCODE="$(printf '%s\n' "$BADGING" | sed -n "s/^package:.* versionCode='\([0-9]*\)'.*/\1/p" | head -1)"
+APK_VNAME="$(printf '%s\n' "$BADGING" | sed -n "s/^package:.* versionName='\([^']*\)'.*/\1/p" | head -1)"
+APK_MINSDK="$(printf '%s\n' "$BADGING" | sed -n -E "s/^(min)?[sS]dkVersion:'([0-9]+)'.*/\2/p" | head -1)"
+[ -n "$APK_VCODE" ] && [ -n "$APK_VNAME" ] || fail sign "cannot read versionCode/versionName from the APK"
+[ -n "$APK_MINSDK" ] || fail sign "cannot read minSdkVersion from the APK"
+if [ "$APK_VNAME" != "$VERSION" ]; then
+  log "WARNING: APK versionName is $APK_VNAME but the requested Chromium version is $VERSION"
+fi
+log "APK versionName=$APK_VNAME versionCode=$APK_VCODE minSdk=$APK_MINSDK"
+
+# A release must be signed with the project key: a throwaway key produces an
+# APK that can never be updated over a properly signed install.
+SIGNING="project"
 if [ -z "${KEYSTORE_B64:-}" ]; then
-  # No release keystore configured: fall back to a throwaway key so
-  # experimental builds can still be produced and tested. An APK signed
-  # this way can never be updated over a properly signed install.
-  log "WARNING: KEYSTORE_B64 not set — signing with an EPHEMERAL keystore. This APK cannot be updated over a properly signed install."
+  if [ "$KIND" = "release" ]; then
+    fail sign "KEYSTORE_B64 is not set: a release build must be signed with the project key (use kind=beta for test builds)"
+  fi
+  SIGNING="ephemeral"
+  log "WARNING: KEYSTORE_B64 not set - signing this beta with an EPHEMERAL keystore. It cannot be updated over a properly signed install."
   KEYSTORE_PASSWORD="ephemeral-experimental"
+  KEY_PASSWORD="$KEYSTORE_PASSWORD"
   keytool -genkeypair -keystore "$RUNNER_TEMP/ephemeral.p12" -storetype PKCS12 \
     -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" \
     -alias "${KEY_ALIAS:-kkhdwn}" -keyalg RSA -keysize 2048 -validity 3650 \
@@ -453,29 +473,34 @@ KS="$RUNNER_TEMP/browser.p12"
 printf '%s' "$KEYSTORE_B64" | base64 -d > "$KS" || fail sign "keystore decode"
 chmod 600 "$KS"
 
-MAJOR="${VERSION%%.*}"
-REST="${VERSION#*.}"
-PATCH="${VERSION##*.}"
+# Passwords go to apksigner through the environment, never on the command line
+# where any process on the runner could read them.
+export APK_KS_PASS="${KEYSTORE_PASSWORD:?}"
+export APK_KEY_PASS="${KEY_PASSWORD:-${KEYSTORE_PASSWORD:?}}"
+
 RUN_NO="${GITHUB_RUN_NUMBER:-1}"
-VCODE=$(( MAJOR * 10000000 + PATCH * 10000 + RUN_NO % 10000 ))
+# Build label: names the release and the file. It is not the app version.
 VNAME="${VERSION}-b${RUN_NO}"
 APKNAME="browser-${VNAME}-${ABI}.apk"
 
 "${BT}zipalign" -p -f 4 "$APK" "$DIST/aligned.apk" || fail sign "zipalign"
 "${BT}apksigner" sign \
   --ks "$KS" --ks-type PKCS12 \
-  --ks-pass "pass:${KEYSTORE_PASSWORD:?}" \
-  --key-pass "pass:${KEY_PASSWORD:-${KEYSTORE_PASSWORD:?}}" \
+  --ks-pass env:APK_KS_PASS \
+  --key-pass env:APK_KEY_PASS \
   --ks-key-alias "${KEY_ALIAS:-kkhdwn}" \
-  --min-sdk-version 26 \
+  --min-sdk-version "$APK_MINSDK" \
   --out "$DIST/$APKNAME" "$DIST/aligned.apk" || fail sign "apksigner sign"
 "${BT}apksigner" verify --print-certs "$DIST/$APKNAME" | head -5 || fail sign "apksigner verify"
-rm -f "$DIST/aligned.apk"
+rm -f "$DIST/aligned.apk" "$KS" "$RUNNER_TEMP/ephemeral.p12"
+unset APK_KS_PASS APK_KEY_PASS
 
 printf '%s\n' "$VNAME" > "$DIST/version.txt"
-printf '%s\n' "$VCODE" > "$DIST/version-code.txt"
+printf '%s\n' "$APK_VCODE" > "$DIST/version-code.txt"
 printf '%s\n' "$ABI" > "$DIST/abi.txt"
-printf 'versionName=%s\nversionCode=%s\nchromium=%s\nabi=%s\n' "$VNAME" "$VCODE" "$VERSION" "$ABI" > "$DIST/build-info.txt"
+printf '%s\n' "$SIGNING" > "$DIST/signing.txt"
+printf 'build=%s\nversionName=%s\nversionCode=%s\nchromium=%s\nabi=%s\nminSdk=%s\nsigning=%s\n' \
+  "$VNAME" "$APK_VNAME" "$APK_VCODE" "$VERSION" "$ABI" "$APK_MINSDK" "$SIGNING" > "$DIST/build-info.txt"
 (cd "$DIST" && sha256sum "$APKNAME" > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
 mark none
