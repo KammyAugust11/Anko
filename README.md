@@ -1,4 +1,6 @@
-# Browser
+# あんこブラウザ (Anko Browser)
+
+**Muse Inside**
 
 An Android browser built straight from Chromium, with Chrome Web Store
 extensions enabled, built and released entirely by GitHub Actions.
