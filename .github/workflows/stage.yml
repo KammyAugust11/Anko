@@ -149,11 +149,11 @@ jobs:
           retention-days: 3
 
       - name: Diagnose prepare failure
-        if: steps.prepare.outcome == 'failure'
+        if: failure() && steps.prepare.outcome == 'failure'
         run: bash ci/diagnose.sh
 
       - name: Upload prepare logs
-        if: steps.prepare.outcome == 'failure'
+        if: failure() && steps.prepare.outcome == 'failure'
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
@@ -176,7 +176,7 @@ jobs:
         run: bash ci/stage.sh build
 
       - name: Diagnose compile failure
-        if: steps.build.outcome == 'failure'
+        if: failure() && steps.build.outcome == 'failure'
         run: bash ci/diagnose.sh
 
       - name: Show the end of the log
@@ -303,7 +303,7 @@ jobs:
           echo "deterministic=$det" >> "$GITHUB_OUTPUT"
 
       - name: Fail the stage
-        if: steps.prepare.outcome == 'failure'
+        if: failure() && steps.prepare.outcome == 'failure'
         run: |
           echo "prepare failed; see the log artifact for this stage" >&2
           exit 1
