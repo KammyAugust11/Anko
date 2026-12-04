@@ -31,9 +31,6 @@ fi
     echo "uninstall before switching. Do not keep data you need in this build."
   fi
   echo
-  echo "Saved passwords are stored on the device without real encryption in this"
-  echo "build. Do not save passwords you care about yet."
-  echo
   echo "SHA-256 checksums are attached as SHA256SUMS.txt."
 } > "$ROOT/release-notes.md"
 

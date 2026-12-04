@@ -55,3 +55,4 @@ Current series (subject line of each patch):
 - `0043-restore-last-session-by-default` - Restore the last session by default on Android
 - `0044-move-icon-row-to-menu-footer` - Move the app-menu icon row to a fixed footer
 - `0045-start-on-last-active-tab` - Resume the last tab instead of the startup NTP home surface
+- `0046-android-keystore-password-encryption` - Encrypt saved passwords with an Android Keystore protected key

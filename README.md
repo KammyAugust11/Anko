@@ -78,9 +78,9 @@ the keystore in secrets must never be regenerated.
 
 ## Known limitations
 
-- Saved passwords use Chromium's built-in local store. On Android there is no
-  OS key provider wired in, so the data is not protected by real encryption.
-  Do not save passwords you care about until this is fixed.
+- Saved passwords are encrypted with a key protected by the Android Keystore
+  (patch 0046). Passwords saved by builds before 0046 used Chromium's fixed
+  "v10" key; they stay readable but are only re-protected when saved again.
 - `.crx` files downloaded outside the Chrome Web Store can be installed
   (patch 0002). The permission prompt still has to be accepted.
 
