@@ -230,6 +230,7 @@ jobs:
           name: cp-${{ inputs.arch }}-${{ inputs.save_slot }}-0
           path: cpout/part0
           compression-level: 0
+          overwrite: true
           retention-days: 14
       - name: Upload checkpoint part 1
         if: hashFiles('cpout/part1') != ''
@@ -239,6 +240,7 @@ jobs:
           name: cp-${{ inputs.arch }}-${{ inputs.save_slot }}-1
           path: cpout/part1
           compression-level: 0
+          overwrite: true
           retention-days: 14
       - name: Upload checkpoint part 2
         if: hashFiles('cpout/part2') != ''
@@ -248,6 +250,7 @@ jobs:
           name: cp-${{ inputs.arch }}-${{ inputs.save_slot }}-2
           path: cpout/part2
           compression-level: 0
+          overwrite: true
           retention-days: 14
       - name: Upload checkpoint part 3
         if: hashFiles('cpout/part3') != ''
@@ -257,6 +260,7 @@ jobs:
           name: cp-${{ inputs.arch }}-${{ inputs.save_slot }}-3
           path: cpout/part3
           compression-level: 0
+          overwrite: true
           retention-days: 14
       - name: Upload checkpoint part 4
         if: hashFiles('cpout/part4') != ''
@@ -266,6 +270,7 @@ jobs:
           name: cp-${{ inputs.arch }}-${{ inputs.save_slot }}-4
           path: cpout/part4
           compression-level: 0
+          overwrite: true
           retention-days: 14
       - name: Upload checkpoint part 5
         if: hashFiles('cpout/part5') != ''
@@ -275,6 +280,7 @@ jobs:
           name: cp-${{ inputs.arch }}-${{ inputs.save_slot }}-5
           path: cpout/part5
           compression-level: 0
+          overwrite: true
           retention-days: 14
 
       - name: Classify result
