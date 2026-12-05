@@ -372,7 +372,10 @@ else
   STALL_SECONDS="${STALL_SECONDS:-1500}"
   DEADLINE=$(( $(date +%s) + REMAIN ))
   log "stall watchdog: no output for $((STALL_SECONDS/60)) min fails the stage"
-  autoninja -C "$OUT" -j "$NINJA_JOBS" chrome_public_apk &
+  # -k 0: keep going past compile errors so one run collects every
+  # remaining Chromium-159 drift error at once. Temporary until the first
+  # full green build (Kammy, 2026-12-05); remove it afterwards.
+  autoninja -C "$OUT" -j "$NINJA_JOBS" -k 0 chrome_public_apk &
   NINJA_PID=$!
   last_size=$(stat -c %s "$LOG" 2>/dev/null || echo 0)
   last_change=$(date +%s)
