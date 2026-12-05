@@ -148,12 +148,16 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
+      # Prepare runs with continue-on-error, so the job status is still
+      # "success" here and failure() is false. These three steps must key on the
+      # step outcome alone; with failure() added they were all skipped and a
+      # failed prepare ended as a green run with no APK (run 47488119850).
       - name: Diagnose prepare failure
-        if: failure() && steps.prepare.outcome == 'failure'
+        if: steps.prepare.outcome == 'failure'
         run: bash ci/diagnose.sh
 
       - name: Upload prepare logs
-        if: failure() && steps.prepare.outcome == 'failure'
+        if: steps.prepare.outcome == 'failure'
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
@@ -222,13 +226,16 @@ jobs:
         if: steps.build.outputs.finished == 'true' && inputs.kind == 'release'
         run: bash ci/pin.sh
 
+      # !cancelled() instead of the implicit success(): a compile failure must
+      # still save the objects that did build, so the next run only recompiles
+      # what failed instead of repeating the whole stage.
       - name: Pack checkpoint
-        if: steps.prepare.outcome == 'success'
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         continue-on-error: true
         run: bash ci/checkpoint.sh
 
       - name: Upload checkpoint part 0
-        if: hashFiles('cpout/part0') != ''
+        if: ${{ !cancelled() && hashFiles('cpout/part0') != '' }}
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
@@ -238,7 +245,7 @@ jobs:
           overwrite: true
           retention-days: 14
       - name: Upload checkpoint part 1
-        if: hashFiles('cpout/part1') != ''
+        if: ${{ !cancelled() && hashFiles('cpout/part1') != '' }}
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
@@ -248,7 +255,7 @@ jobs:
           overwrite: true
           retention-days: 14
       - name: Upload checkpoint part 2
-        if: hashFiles('cpout/part2') != ''
+        if: ${{ !cancelled() && hashFiles('cpout/part2') != '' }}
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
@@ -258,7 +265,7 @@ jobs:
           overwrite: true
           retention-days: 14
       - name: Upload checkpoint part 3
-        if: hashFiles('cpout/part3') != ''
+        if: ${{ !cancelled() && hashFiles('cpout/part3') != '' }}
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
@@ -268,7 +275,7 @@ jobs:
           overwrite: true
           retention-days: 14
       - name: Upload checkpoint part 4
-        if: hashFiles('cpout/part4') != ''
+        if: ${{ !cancelled() && hashFiles('cpout/part4') != '' }}
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
@@ -278,7 +285,7 @@ jobs:
           overwrite: true
           retention-days: 14
       - name: Upload checkpoint part 5
-        if: hashFiles('cpout/part5') != ''
+        if: ${{ !cancelled() && hashFiles('cpout/part5') != '' }}
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
@@ -303,7 +310,7 @@ jobs:
           echo "deterministic=$det" >> "$GITHUB_OUTPUT"
 
       - name: Fail the stage
-        if: failure() && steps.prepare.outcome == 'failure'
+        if: ${{ !cancelled() && steps.prepare.outcome == 'failure' }}
         run: |
           echo "prepare failed; see the log artifact for this stage" >&2
           exit 1
